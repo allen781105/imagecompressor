@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>图片压缩器</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif; 
+      text-align: center; 
+      padding: 30px 20px; 
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+      margin: 0;
+      min-height: 100vh;
+      position: relative;
+    }
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      padding: 40px 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+    h1 { 
+      color: #667eea; 
+      font-size: 56px; 
+      margin: 0 0 15px 0;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .subtitle { 
+      color: #555; 
+      font-size: 20px; 
+      margin-bottom: 35px;
+      line-height: 1.8;
+    }
+    
+    /* 压缩等级选择器 */
+    .compression-selector {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      margin: 25px 0;
+      flex-wrap: wrap;
+    }
+    .compression-option {
+      flex: 1;
+      min-width: 160px;
+      max-width: 220px;
+      padding: 18px 22px;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.3s;
+      background: white;
+    }
+    .compression-option:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+    .compression-option.active {
+      border-color: #667eea;
+      background: linear-gradient(135deg, #667eea15, #764ba215);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+    .compression-option input[type="radio"] {
+      display: none;
+    }
+    .compression-label {
+      font-weight: 600;
+      color: #333;
+      font-size: 20px;
+      display: block;
+      margin-bottom: 8px;
+    }
+    .compression-desc {
+      font-size: 16px;
+      color: #666;
+      line-height: 1.5;
+    }
+    
+    #drop-area {
+      border: 3px dashed #667eea;
+      border-radius: 20px;
+      padding: 60px 30px;
+      margin: 25px auto;
+      background: linear-gradient(135deg, #f5f7ff, #fef6ff);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      transition: all 0.3s;
+    }
+    #drop-area.highlight { 
+      border-color: #764ba2; 
+      background: linear-gradient(135deg, #fff, #f0f7ff);
+      transform: scale(1.01); 
+      box-shadow: 0 12px 32px rgba(102, 126, 234, 0.2);
+    }
+    #drop-area p {
+      font-size: 24px;
+      color: #555;
+      margin: 0 0 20px 0;
+      font-weight: 500;
+    }
+    .upload-btn { 
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white; 
+      padding: 18px 45px; 
+      border-radius: 12px; 
+      cursor: pointer; 
+      display: inline-block; 
+      margin: 10px;
+      font-size: 20px;
+      font-weight: 600;
+      transition: all 0.3s;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+    }
+    .upload-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+    }
+    .download-all-btn {
+      background: linear-gradient(135deg, #fbbc04, #f9ab00);
+      color: white;
+      padding: 18px 45px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 20px;
+      font-weight: 600;
+      margin: 10px;
+      transition: all 0.3s;
+      box-shadow: 0 4px 12px rgba(251, 188, 4, 0.3);
+    }
+    .download-all-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(251, 188, 4, 0.4);
+    }
+    .clear-btn {
+      background: linear-gradient(135deg, #ea4335, #d33426);
+      color: white;
+      padding: 18px 45px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 20px;
+      font-weight: 600;
+      margin: 10px;
+      transition: all 0.3s;
+      box-shadow: 0 4px 12px rgba(234, 67, 53, 0.3);
+    }
+    .clear-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(234, 67, 53, 0.4);
+    }
+    
+    /* 预览容器 */
+    #preview-container {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 25px;
+      margin-top: 30px;
+      padding: 20px 0;
+    }
+    .preview { 
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+      transition: all 0.3s;
+    }
+    .preview:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    .preview img { 
+      width: 100%;
+      max-width: 240px;
+      max-height: 240px;
+      object-fit: contain;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      margin-bottom: 15px;
+    }
+    .info { 
+      font-size: 18px; 
+      color: #666; 
+      margin: 10px 0;
+      line-height: 1.8;
+    }
+    .info strong {
+      color: #667eea;
+      font-size: 20px;
+    }
+    .saved-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #34a853, #2d8e47);
+      color: white;
+      padding: 8px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 17px;
+      margin-top: 8px;
+    }
+    .btn { 
+      background: linear-gradient(135deg, #34a853, #2d8e47);
+      color: white; 
+      border: none; 
+      padding: 14px 32px; 
+      border-radius: 8px; 
+      cursor: pointer; 
+      font-size: 18px;
+      font-weight: 600;
+      margin-top: 12px;
+      transition: all 0.3s;
+      box-shadow: 0 2px 8px rgba(52, 168, 83, 0.3);
+    }
+    .btn:hover { 
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(52, 168, 83, 0.4);
+    }
+    footer { 
+      margin-top: 40px; 
+      color: rgba(255, 255, 255, 0.9); 
+      font-size: 17px;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+      font-weight: 500;
+    }
+    
+    /* 语言切换按钮 */
+    .lang-switcher {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.95);
+      padding: 10px 16px;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    }
+    .lang-btn {
+      background: transparent;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 600;
+      color: #666;
+      transition: all 0.3s;
+    }
+    .lang-btn:hover {
+      background: #f0f0f0;
+      transform: translateY(-1px);
+    }
+    .lang-btn.active {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+    }
+    
+    @media (max-width: 768px) {
+      .lang-switcher {
+        top: 10px;
+        right: 10px;
+        padding: 6px 10px;
+      }
+      .lang-btn {
+        padding: 5px 10px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="lang-switcher">
+  <button class="lang-btn active" onclick="switchLanguage('zh')">中文</button>
+  <button class="lang-btn" onclick="switchLanguage('en')">English</button>
+</div>
+
+<div class="container">
+  <h1 data-i18n="title">📸 图片压缩器</h1>
+  <p class="subtitle" data-i18n="subtitle">拖图进来 → 秒变小 → 清晰如初 → 直接下载<br>100% 本地运行，永不上传，隐私安全</p>
+  
+  <!-- 压缩等级选择 -->
+  <div class="compression-selector">
+    <label class="compression-option active" for="low-compression">
+      <input type="radio" name="compression" id="low-compression" value="0.92" checked>
+      <span class="compression-label" data-i18n="lowCompression">🌟 低度压缩</span>
+      <span class="compression-desc" data-i18n="lowCompressionDesc">质量: 92% · 几乎无损<br>适合高清图片</span>
+    </label>
+    <label class="compression-option" for="medium-compression">
+      <input type="radio" name="compression" id="medium-compression" value="0.85">
+      <span class="compression-label" data-i18n="mediumCompression">⚡ 中度压缩</span>
+      <span class="compression-desc" data-i18n="mediumCompressionDesc">质量: 85% · 平衡最佳<br>日常使用推荐</span>
+    </label>
+    <label class="compression-option" for="high-compression">
+      <input type="radio" name="compression" id="high-compression" value="0.75">
+      <span class="compression-label" data-i18n="highCompression">🚀 高度压缩</span>
+      <span class="compression-desc" data-i18n="highCompressionDesc">质量: 75% · 文件更小<br>适合快速上传</span>
+    </label>
+  </div>
+
+  <div id="drop-area">
+    <p data-i18n="dropHint">🖼️ <strong>拖放图片到这里</strong>，或选择图片文件</p>
+    <label class="upload-btn">
+      <input type="file" id="file-input" accept="image/*" multiple style="display:none;"/>
+      <span data-i18n="selectFiles">📂 点我选图</span>
+    </label>
+    <button id="download-all-btn" class="download-all-btn" style="display:none;" onclick="downloadAll()">
+      <span data-i18n="batchDownload">📦 批量下载</span>
+    </button>
+    <button id="clear-btn" class="clear-btn" style="display:none;" onclick="clearAll()">
+      <span data-i18n="clearAll">🗑️ 清空所有</span>
+    </button>
+    <div id="preview-container"></div>
+  </div>
+</div>
+
+<footer class="text-center py-6">
+    <p class="text-white text-sm" style="text-shadow: 0 1px 2px rgba(0,0,0,0.2);">
+        Made with 💜 by <a href="https://github.com/allen781105" target="_blank" style="color: #fff; text-decoration: underline; font-weight: 600;">@allen781105</a> | <span data-i18n="footerPrivacy">本地运行，隐私安全</span>
+    </p>
+</footer>
+
+<script>
+  const dropArea = document.getElementById('drop-area');
+  const fileInput = document.getElementById('file-input');
+  const previewContainer = document.getElementById('preview-container');
+  
+  // 存储所有压缩后的图片数据
+  let compressedImages = [];
+  
+  // 当前语言
+  let currentLang = 'zh';
+  
+  // 语言包
+  const translations = {
+    zh: {
+      title: '📸 图片压缩器',
+      subtitle: '拖图进来 → 秒变小 → 清晰如初 → 直接下载<br>100% 本地运行，永不上传，隐私安全',
+      lowCompression: '🌟 低度压缩',
+      lowCompressionDesc: '质量: 92% · 几乎无损<br>适合高清图片',
+      mediumCompression: '⚡ 中度压缩',
+      mediumCompressionDesc: '质量: 85% · 平衡最佳<br>日常使用推荐',
+      highCompression: '🚀 高度压缩',
+      highCompressionDesc: '质量: 75% · 文件更小<br>适合快速上传',
+      dropHint: '🖼️ <strong>拖放图片到这里</strong>，或选择图片文件',
+      selectFiles: '📂 点我选图',
+      batchDownload: '📦 批量下载',
+      clearAll: '🗑️ 清空所有',
+      original: '原图',
+      compressed: '压缩后',
+      saved: '节省',
+      mode: '模式',
+      size: '尺寸',
+      download: '📥 下载压缩图',
+      confirmClear: '确定要清空所有图片吗？',
+      noImages: '没有可下载的图片！',
+      downloadAlert: '即将下载 {count} 张压缩图片，请在浏览器中允许多个下载。',
+      lowLabel: '低度压缩',
+      mediumLabel: '中度压缩',
+      highLabel: '高度压缩',
+      footerPrivacy: '本地运行，隐私安全'
+    },
+    en: {
+      title: '📸 Image Compressor',
+      subtitle: 'Drag & Drop → Compress → High Quality → Download<br>100% Local Processing, Privacy Protected',
+      lowCompression: '🌟 Low Compression',
+      lowCompressionDesc: 'Quality: 92% · Near Lossless<br>For HD Images',
+      mediumCompression: '⚡ Medium Compression',
+      mediumCompressionDesc: 'Quality: 85% · Best Balance<br>Recommended',
+      highCompression: '🚀 High Compression',
+      highCompressionDesc: 'Quality: 75% · Smaller Size<br>Fast Upload',
+      dropHint: '🖼️ <strong>Drag & Drop Images Here</strong>, or Select Files',
+      selectFiles: '📂 Select Images',
+      batchDownload: '📦 Batch Download',
+      clearAll: '🗑️ Clear All',
+      original: 'Original',
+      compressed: 'Compressed',
+      saved: 'Saved',
+      mode: 'Mode',
+      size: 'Size',
+      download: '📥 Download',
+      confirmClear: 'Are you sure to clear all images?',
+      noImages: 'No images to download!',
+      downloadAlert: 'Downloading {count} compressed images. Please allow multiple downloads in your browser.',
+      lowLabel: 'Low',
+      mediumLabel: 'Medium',
+      highLabel: 'High',
+      footerPrivacy: 'Local Processing, Privacy Protected'
+    }
+  };
+  
+  // 语言切换函数
+  function switchLanguage(lang) {
+    currentLang = lang;
+    
+    // 更新按钮状态
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // 更新所有带data-i18n属性的元素
+    document.querySelectorAll('[data-i18n]').forEach(element => {
+      const key = element.getAttribute('data-i18n');
+      if (translations[lang][key]) {
+        element.innerHTML = translations[lang][key];
+      }
+    });
+    
+    // 更新已上传图片的按钮文字
+    document.querySelectorAll('.preview .btn').forEach(btn => {
+      btn.innerHTML = translations[lang].download;
+    });
+    
+    // 保存语言偏好
+    localStorage.setItem('preferredLanguage', lang);
+  }
+  
+  // 页面加载时恢复语言偏好
+  window.addEventListener('DOMContentLoaded', () => {
+    const savedLang = localStorage.getItem('preferredLanguage') || 'zh';
+    if (savedLang !== 'zh') {
+      const enBtn = document.querySelector('.lang-btn:last-child');
+      if (enBtn) {
+        enBtn.click();
+      }
+    }
+  });
+  
+  // 压缩等级选择器交互
+  const compressionOptions = document.querySelectorAll('.compression-option');
+  compressionOptions.forEach(option => {
+    option.addEventListener('click', function() {
+      compressionOptions.forEach(opt => opt.classList.remove('active'));
+      this.classList.add('active');
+    });
+  });
+
+  // 防默认
+  ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(e => {
+    dropArea.addEventListener(e, preventDefaults, false);
+  });
+  function preventDefaults(e) { e.preventDefault(); e.stopPropagation(); }
+
+  // 高亮
+  ['dragenter', 'dragover'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.add('highlight')));
+  ['dragleave', 'drop'].forEach(e => dropArea.addEventListener(e, () => dropArea.classList.remove('highlight')));
+
+  // 处理
+  dropArea.addEventListener('drop', e => handleFiles(e.dataTransfer.files));
+  fileInput.addEventListener('change', () => {
+    handleFiles(fileInput.files);
+    fileInput.value = ''; // 重置input，允许重复选择文件
+  });
+
+  function handleFiles(files) {
+    [...files].forEach(compressImage);
+  }
+
+  function getSelectedQuality() {
+    const selected = document.querySelector('input[name="compression"]:checked');
+    return parseFloat(selected.value);
+  }
+
+  function compressImage(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+
+        // 关键：像素尺寸 100% 不变
+        canvas.width = img.width;
+        canvas.height = img.height;
+
+        // 使用选定的压缩质量
+        ctx.drawImage(img, 0, 0, img.width, img.height);
+        const quality = getSelectedQuality();
+        const compressedDataUrl = canvas.toDataURL('image/jpeg', quality);
+
+        // 计算大小
+        const originalKB = (file.size / 1024).toFixed(1);
+        const compressedKB = (compressedDataUrl.length * 0.75 / 1024).toFixed(1);
+        const saved = ((1 - compressedKB / originalKB) * 100).toFixed(0);
+
+        // 获取质量描述
+        let qualityLabel = '';
+        if (quality >= 0.90) qualityLabel = translations[currentLang].lowLabel;
+        else if (quality >= 0.80) qualityLabel = translations[currentLang].mediumLabel;
+        else qualityLabel = translations[currentLang].highLabel;
+
+        // 预览
+        const div = document.createElement('div');
+        div.className = 'preview';
+        div.innerHTML = `
+          <img src="${e.target.result}" title="${translations[currentLang].original} ${img.width}×${img.height}">
+          <p class="info">
+            <strong>${translations[currentLang].original}:</strong> ${originalKB} KB<br>
+            <strong>${translations[currentLang].compressed}:</strong> <strong>${compressedKB} KB</strong><br>
+            <span class="saved-badge">${translations[currentLang].saved} ${saved}%</span><br>
+            <small style="color: #999; margin-top: 5px; display: inline-block;">${translations[currentLang].mode}: ${qualityLabel} | ${translations[currentLang].size}: ${img.width}×${img.height}</small>
+          </p>
+          <button class="btn" onclick="downloadImage('${compressedDataUrl}', '${file.name.replace(/'/g, "\\'")}')">
+            ${translations[currentLang].download}
+          </button>
+        `;
+        previewContainer.appendChild(div);
+        
+        // 存储压缩后的图片数据
+        compressedImages.push({
+          dataUrl: compressedDataUrl,
+          filename: file.name
+        });
+        
+        // 显示批量下载和清空按钮
+        document.getElementById('download-all-btn').style.display = 'inline-block';
+        document.getElementById('clear-btn').style.display = 'inline-block';
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function downloadAll() {
+    if (compressedImages.length === 0) {
+      alert(translations[currentLang].noImages);
+      return;
+    }
+    
+    // 提示用户
+    const alertMsg = translations[currentLang].downloadAlert.replace('{count}', compressedImages.length);
+    alert(alertMsg);
+    
+    // 逐个下载，每个间隔300ms避免浏览器阻止
+    compressedImages.forEach((img, index) => {
+      setTimeout(() => {
+        downloadImage(img.dataUrl, img.filename);
+      }, index * 300);
+    });
+  }
+
+  function clearAll() {
+    if (confirm(translations[currentLang].confirmClear)) {
+      previewContainer.innerHTML = '';
+      compressedImages = [];
+      document.getElementById('download-all-btn').style.display = 'none';
+      document.getElementById('clear-btn').style.display = 'none';
+    }
+  }
+
+  function downloadImage(dataUrl, filename) {
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = filename.replace(/\.[^/.]+$/, "") + "_compressed.jpg";
+    a.click();
+  }
+</script>
+
+</body>
+</html>
